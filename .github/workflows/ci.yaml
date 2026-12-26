@@ -1,0 +1,52 @@
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    name: Lint & Simulate (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13", "3.14", "3.15"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install ruff
+
+      - name: Check code style and syntax with Ruff
+        run: |
+          ruff check .
+
+      - name: Run default offline simulation
+        run: |
+          python -m wave_ews.simulate
+
+      - name: Run all JSON scenarios in scenarios/
+        run: |
+          shopt -s nullglob
+          for scenario in scenarios/*.json; do
+            echo "=== Running scenario: $scenario ==="
+            python -m wave_ews.simulate "$scenario"
+          done
