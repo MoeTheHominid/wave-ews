@@ -1,0 +1,65 @@
+[project]
+name = "wave-ews"
+version = "0.1.0"
+description = "A crowdsourced early warning system for drone attacks."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+authors = [
+    { name = "Mohammed Saifeldin Mohammed" }
+]
+keywords = ["early-warning", "telegram-bot", "crowdsourcing", "geofencing", "ews"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3 :: only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
+
+# Note: Keep dependencies in requirements.txt or mirror them here if you switch to pyproject-based installs
+dependencies = [
+    "python-telegram-bot>=22.8",
+]
+
+[project.urls]
+Repository = "https://github.com/MoeTheHominid/wave-ews"
+Issues = "https://github.com/MoeTheHominid/wave-ews/issues"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+indent-width = 4
+
+# Exclude virtual environments and hidden folders
+exclude = [
+    ".git",
+    ".github",
+    ".ruff_cache",
+    ".venv",
+    "venv",
+    "__pycache__",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # Pyflakes (unused imports, undefined names)
+    "I",   # isort (consistent import sorting)
+    "UP",  # pyupgrade (modern Python 3.12+ syntax)
+    "B",   # flake8-bugbear (common bugs and design flaws)
+    "SIM", # flake8-simplify (cleaner, simpler logic)
+]
+ignore = [
+    "E501", # Handled automatically by `ruff format`
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
