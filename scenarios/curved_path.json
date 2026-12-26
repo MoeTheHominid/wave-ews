@@ -1,0 +1,12 @@
+{
+  "seed": 11,
+  "drones": [
+    {"waypoints": [[15.85, 32.40], [15.78, 32.48], [15.74, 32.60], [15.66, 32.66]],
+     "speed_kmh": 160}
+  ],
+  "observers": 10,
+  "spacing_km": 3.0,
+  "offset_km": 2.0,
+  "prob": 0.5,
+  "bearing_noise_deg": 20
+}

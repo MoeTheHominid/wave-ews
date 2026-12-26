@@ -1,0 +1,16 @@
+{
+  "seed": 3,
+  "drones": [
+    {"start": [15.85, 32.50], "heading": "SE", "speed_kmh": 180, "duration_s": 420},
+    {"waypoints": [[15.70, 32.30], [15.72, 32.45], [15.62, 32.55]],
+     "speed_kmh": 140, "start_offset_s": 90}
+  ],
+  "layout": "grid",
+  "observers": 36,
+  "spacing_km": 4.0,
+  "range_km": 3.5,
+  "prob": 0.4,
+  "false_reports": 4,
+  "spoof": 5,
+  "spoof_at": [15.57, 32.35]
+}

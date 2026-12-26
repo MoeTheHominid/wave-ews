@@ -1,0 +1,6 @@
+{
+  "seed": 7,
+  "drones": [
+    {"start": [15.78, 32.55], "heading": "S", "speed_kmh": 180, "duration_s": 300}
+  ]
+}
