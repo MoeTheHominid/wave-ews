@@ -3,7 +3,7 @@
 A crowdsourced early warning system for drone attacks.
 
 [![Issues](https://shields.io/github/issues/MoeTheHominid/wave-ews)](https://github.com/MoeTheHominid/wave-ews/issues)
-[![Build Status](https://shields.io/github/actions/workflow/status/MoeTheHominid/wave-ews/ci.yaml?branch=main)](https://github.com/MoeTheHominid/wave-ews/actions/workflows/ci.yml)
+[![Build Status](https://shields.io/github/actions/workflow/status/MoeTheHominid/wave-ews/ci.yaml?branch=main)](https://github.com/MoeTheHominid/wave-ews/actions/workflows/ci.yaml)
 [![License: MIT](https://shields.io/github/license/MoeTheHominid/wave-ews?color=blue)](LICENSE)
 
 ## Table of Contents
