@@ -4,6 +4,7 @@ All distances in kilometres. Bearings are compass degrees (0 = North, 90 = East)
 A small flat-earth (equirectangular) approximation is used around a local
 reference point; fine for the few-tens-of-km neighbourhoods we cluster over.
 """
+
 from __future__ import annotations
 
 import math
@@ -17,8 +18,14 @@ except ImportError:  # keep import-time failure obvious
 EARTH_R = 6371.0  # km
 
 COMPASS = {
-    "N": 0.0, "NE": 45.0, "E": 90.0, "SE": 135.0,
-    "S": 180.0, "SW": 225.0, "W": 270.0, "NW": 315.0,
+    "N": 0.0,
+    "NE": 45.0,
+    "E": 90.0,
+    "SE": 135.0,
+    "S": 180.0,
+    "SW": 225.0,
+    "W": 270.0,
+    "NW": 315.0,
 }
 
 

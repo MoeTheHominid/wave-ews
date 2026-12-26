@@ -5,6 +5,7 @@ pilot; the production path is SQLite/Postgres with the same method surface so
 the engine and bot don't change. Access is guarded by a lock because the bot is
 async (cooperative) but the periodic job and handlers both touch the store.
 """
+
 from __future__ import annotations
 
 import itertools
@@ -19,7 +20,7 @@ class Store:
         self.users: dict[int, UserRec] = {}
         self.reports: list[Report] = []
         self._ids = itertools.count(1)
-        self.alerted_keys: set = set()   # dedupe fired alerts
+        self.alerted_keys: set = set()  # dedupe fired alerts
         self._lock = threading.Lock()
 
     def get_user(self, uid: int, name: str = "") -> UserRec:
@@ -75,8 +76,11 @@ class Store:
 
     def subscribers_with_location(self) -> list[UserRec]:
         with self._lock:
-            return [u for u in self.users.values()
-                    if u.subscribed and u.lat is not None and u.lon is not None]
+            return [
+                u
+                for u in self.users.values()
+                if u.subscribed and u.lat is not None and u.lon is not None
+            ]
 
 
 STORE = Store()

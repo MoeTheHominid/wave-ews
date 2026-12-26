@@ -10,6 +10,7 @@ drones really were.
 A scenario file is JSON with any of the keys in DEFAULTS below; anything left
 out keeps its default. See the scenarios/ folder for examples.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -37,15 +38,15 @@ DEFAULTS = {
     "layout": "corridor",
     "observers": 6,
     "spacing_km": 2.2,
-    "offset_km": 1.6,         # corridor: distance to the side of the path
-    "observer_points": [],    # points layout: [[lat, lon], ...]
-    "range_km": 4.0,          # how far away an observer can notice a drone
-    "prob": 0.6,              # chance an observer in range reports it, every 20 s
+    "offset_km": 1.6,  # corridor: distance to the side of the path
+    "observer_points": [],  # points layout: [[lat, lon], ...]
+    "range_km": 4.0,  # how far away an observer can notice a drone
+    "prob": 0.6,  # chance an observer in range reports it, every 20 s
     "bearing_noise_deg": 15,  # direction guesses are off by up to ± this
-    "false_reports": 1,       # stray single reports scattered around (thunder, generators)
-    "spoof": 0,               # fake accounts all reporting the same spot
-    "spoof_at": None,         # [lat, lon]; default is 15 km west of the path's middle
-    "engine": {},             # engine.py constants to override, e.g. {"ALERT_SCORE": 0.8}
+    "false_reports": 1,  # stray single reports scattered around (thunder, generators)
+    "spoof": 0,  # fake accounts all reporting the same spot
+    "spoof_at": None,  # [lat, lon]; default is 15 km west of the path's middle
+    "engine": {},  # engine.py constants to override, e.g. {"ALERT_SCORE": 0.8}
 }
 
 
@@ -56,7 +57,9 @@ def parse_heading(h) -> float:
     try:
         return float(h) % 360
     except ValueError:
-        raise SystemExit(f"bad heading {h!r}: use degrees or one of {', '.join(geo.COMPASS)}") from None
+        raise SystemExit(
+            f"bad heading {h!r}: use degrees or one of {', '.join(geo.COMPASS)}"
+        ) from None
 
 
 class Drone:
@@ -109,8 +112,10 @@ def place_observers(cfg: dict, drone: Drone) -> list:
         lat0, lon0, _ = drone.at(drone.length / 2)
         side = math.ceil(math.sqrt(n))
         mid = (side - 1) / 2
-        return [geo.enu_to_latlon((i % side - mid) * sp, (mid - i // side) * sp, lat0, lon0)
-                for i in range(n)]
+        return [
+            geo.enu_to_latlon((i % side - mid) * sp, (mid - i // side) * sp, lat0, lon0)
+            for i in range(n)
+        ]
     if cfg["layout"] == "corridor":
         pts = []
         for i in range(n):
@@ -135,8 +140,17 @@ def simulate(cfg: dict, now: float):
 
     def add(uid, lat, lon, ts, bearing, bucket, label):
         store.users.setdefault(uid, UserRec(user_id=uid, lat=lat, lon=lon))
-        r = store.add_report(user_id=uid, sense="both", count="1", threat_type="drone",
-                             distance_bucket=bucket, bearing_deg=bearing, lat=lat, lon=lon, ts=ts)
+        r = store.add_report(
+            user_id=uid,
+            sense="both",
+            count="1",
+            threat_type="drone",
+            distance_bucket=bucket,
+            bearing_deg=bearing,
+            lat=lat,
+            lon=lon,
+            ts=ts,
+        )
         source[r.report_id] = label
 
     # real sightings: every 20 s, each observer in range may report the drone
@@ -152,8 +166,15 @@ def simulate(cfg: dict, now: float):
                 true_bearing = geo.unit_to_bearing(*geo.enu(dlat, dlon, olat, olon))
                 bearing = (true_bearing + rng.uniform(-noise, noise)) % 360
                 bucket = "<1 km" if dist < 1 else "1-3 km" if dist < 3 else ">3 km"
-                add(1000 + i, olat, olon, t0 + d.launch + k * INTERVAL_S, bearing, bucket,
-                    f"drone {d.idx}")
+                add(
+                    1000 + i,
+                    olat,
+                    olon,
+                    t0 + d.launch + k * INTERVAL_S,
+                    bearing,
+                    bucket,
+                    f"drone {d.idx}",
+                )
 
     # stray reports anywhere within ±30 km of the first path's middle, no direction
     mid_lat, mid_lon, _ = drones[0].at(drones[0].length / 2)
@@ -165,33 +186,48 @@ def simulate(cfg: dict, now: float):
     slat, slon = cfg["spoof_at"] or geo.enu_to_latlon(-15, 0, mid_lat, mid_lon)
     for i in range(int(cfg["spoof"])):
         lat, lon = geo.enu_to_latlon(rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), slat, slon)
-        add(5000 + i, lat, lon, t0 + 0.7 * window + rng.uniform(0, 30), rng.uniform(0, 360),
-            "<1 km", "spoof")
+        add(
+            5000 + i,
+            lat,
+            lon,
+            t0 + 0.7 * window + rng.uniform(0, 30),
+            rng.uniform(0, 360),
+            "<1 km",
+            "spoof",
+        )
 
     return store, drones, observers, source, t0
 
 
 def print_results(cfg, store, drones, observers, source, t0):
-    print(f"Scenario: {len(drones)} drone(s), {len(observers)} observers ({cfg['layout']}), "
-          f"seed {cfg['seed']}")
+    print(
+        f"Scenario: {len(drones)} drone(s), {len(observers)} observers ({cfg['layout']}), "
+        f"seed {cfg['seed']}"
+    )
     for d in drones:
-        print(f"  drone {d.idx}: {d.length:.1f} km at {d.speed:.0f} km/h "
-              f"({d.duration / 60:.1f} min), starts heading {geo.nearest_compass(d.at(0)[2])}")
+        print(
+            f"  drone {d.idx}: {d.length:.1f} km at {d.speed:.0f} km/h "
+            f"({d.duration / 60:.1f} min), starts heading {geo.nearest_compass(d.at(0)[2])}"
+        )
     reports = store.reports
     print(f"Reports: {len(reports)} from {len({r.user_id for r in reports})} reporters\n")
 
     rank = ["none", "watch", "alert"]
-    best = {}          # "drone N" -> best tier any cluster reached for it
+    best = {}  # "drone N" -> best tier any cluster reached for it
     false_alarms = 0
     print("Clusters:")
     for a in engine.run(reports, store.users):
         pos = f"{a.position[0]:.4f},{a.position[1]:.4f}" if a.position else "unknown"
         track = "unknown"
         if a.track and a.track.plausible:
-            track = (f"{geo.nearest_compass(a.track.heading_deg)} ({a.track.heading_deg:.0f}°) "
-                     f"@ {a.track.speed_kmh:.0f} km/h")
-        print(f"[{a.tier.upper():5}] score={a.score:<5} reporters={a.n_reporters} "
-              f"pos={pos} track={track}")
+            track = (
+                f"{geo.nearest_compass(a.track.heading_deg)} ({a.track.heading_deg:.0f}°) "
+                f"@ {a.track.speed_kmh:.0f} km/h"
+            )
+        print(
+            f"[{a.tier.upper():5}] score={a.score:<5} reporters={a.n_reporters} "
+            f"pos={pos} track={track}"
+        )
 
         labels = [source[r.report_id] for r in a.cluster]
         drone_labels = [lab for lab in labels if lab.startswith("drone")]
@@ -221,16 +257,21 @@ def print_results(cfg, store, drones, observers, source, t0):
         if tier is None:
             print(f"  drone {d.idx}: MISSED (no reports)")
         else:
-            print(f"  drone {d.idx}: {'DETECTED' if tier != 'none' else 'NOT RAISED'}, "
-                  f"best tier {tier.upper()}")
+            print(
+                f"  drone {d.idx}: {'DETECTED' if tier != 'none' else 'NOT RAISED'}, "
+                f"best tier {tier.upper()}"
+            )
     print(f"  false alarms (watch or alert with no drone): {false_alarms}")
 
 
 def main():
     p = argparse.ArgumentParser(description="Offline simulation of the drone early-warning engine.")
-    p.add_argument("scenario", nargs="?",
-                   help="JSON file with settings (same keys as DEFAULTS in simulate.py); "
-                        "leave out to use the defaults")
+    p.add_argument(
+        "scenario",
+        nargs="?",
+        help="JSON file with settings (same keys as DEFAULTS in simulate.py); "
+        "leave out to use the defaults",
+    )
     args = p.parse_args()
 
     cfg = copy.deepcopy(DEFAULTS)

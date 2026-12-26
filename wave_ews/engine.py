@@ -9,6 +9,7 @@ Pipeline, run periodically over a recent window of reports:
 The thresholds below are deliberately explicit and easy to tune; a real
 deployment would calibrate them against logged true/false events.
 """
+
 from __future__ import annotations
 
 import math
@@ -18,8 +19,8 @@ import wave_ews.geo as geo
 from wave_ews.models import Report, UserRec
 
 # --- clustering knobs -------------------------------------------------------
-DIST_EPS_KM = 8.0      # reports within this distance may join
-TIME_EPS_S = 300.0     # ...and within this time gap
+DIST_EPS_KM = 8.0  # reports within this distance may join
+TIME_EPS_S = 300.0  # ...and within this time gap
 MAX_SPEED_KMH = 350.0  # link only if implied speed is physically plausible
 
 # --- track plausibility -----------------------------------------------------
@@ -31,7 +32,7 @@ WATCH_SCORE = 0.55
 ALERT_SCORE = 0.72
 
 # --- alert geofencing -------------------------------------------------------
-CONE_LEAD_KM = 30.0    # warn "take cover" up to this far ahead along track
+CONE_LEAD_KM = 30.0  # warn "take cover" up to this far ahead along track
 CONE_HALF_WIDTH_KM = 8.0
 WATCH_RADIUS_KM = 60.0
 
@@ -155,11 +156,11 @@ class Assessment:
     cluster: list[Report]
     n_reporters: int
     score: float
-    tier: str                      # 'none' | 'watch' | 'alert'
-    position: tuple[float, float] | None   # best (lat, lon) estimate
+    tier: str  # 'none' | 'watch' | 'alert'
+    position: tuple[float, float] | None  # best (lat, lon) estimate
     rms_km: float | None
     track: Track | None
-    key: str = ""                  # dedupe key for alerting
+    key: str = ""  # dedupe key for alerting
 
 
 def assess(cluster: list[Report], users: dict[int, UserRec]) -> Assessment:
@@ -201,9 +202,7 @@ def assess(cluster: list[Report], users: dict[int, UserRec]) -> Assessment:
         tier = "watch" if n >= 2 else "none"
 
     # best position: triangulation if we have it, else latest track centroid
-    position = tri if tri is not None else (
-        (track.lat, track.lon) if track is not None else None
-    )
+    position = tri if tri is not None else ((track.lat, track.lon) if track is not None else None)
 
     t0 = min(r.ts for r in cluster)
     if position is not None:
@@ -212,8 +211,14 @@ def assess(cluster: list[Report], users: dict[int, UserRec]) -> Assessment:
         key = f"noxy:{int(t0 // 600)}:{n}"
 
     return Assessment(
-        cluster=cluster, n_reporters=n, score=round(score, 3), tier=tier,
-        position=position, rms_km=rms, track=track, key=key,
+        cluster=cluster,
+        n_reporters=n,
+        score=round(score, 3),
+        tier=tier,
+        position=position,
+        rms_km=rms,
+        track=track,
+        key=key,
     )
 
 
@@ -248,7 +253,7 @@ def targets_for(a: Assessment, users: list[UserRec]) -> dict[int, str]:
         level = None
         if heading_u is not None:
             e, nrt = geo.enu(u.lat, u.lon, tlat, tlon)
-            along = e * heading_u[0] + nrt * heading_u[1]       # km ahead (+) / behind (-)
+            along = e * heading_u[0] + nrt * heading_u[1]  # km ahead (+) / behind (-)
             cross = abs(e * heading_u[1] - nrt * heading_u[0])  # km off the track line
             if 0 < along <= CONE_LEAD_KM and cross <= CONE_HALF_WIDTH_KM:
                 level = "alert"

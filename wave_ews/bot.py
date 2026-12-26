@@ -14,6 +14,7 @@ Commands:
     /simulate   inject a synthetic incoming-drone cluster to test alerting
     /cancel     abort the current report
 """
+
 from __future__ import annotations
 
 import logging
@@ -56,7 +57,7 @@ log = logging.getLogger("drone-ews")
 # Conversation states
 SENSE, COUNT, TYPE, DISTANCE, DIRECTION, LOCATION = range(6)
 
-PROCESS_WINDOW_S = 20 * 60   # engine looks at the last 20 min of reports
+PROCESS_WINDOW_S = 20 * 60  # engine looks at the last 20 min of reports
 PROCESS_INTERVAL_S = 20
 
 
@@ -70,25 +71,38 @@ def _kb(rows):
 
 
 SENSE_KB = _kb([[("👂 Heard", "sense:heard"), ("👁 Saw", "sense:saw"), ("👂👁 Both", "sense:both")]])
-COUNT_KB = _kb([
-    [("1", "count:1"), ("2–3", "count:2-3"), ("4+", "count:4+")],
-    [("🐝 Swarm", "count:swarm"), ("? Unsure", "count:unsure")],
-])
-TYPE_KB = _kb([[("Drone", "type:drone"), ("Rocket/Missile", "type:missile"), ("? Unsure", "type:unsure")]])
-DIST_KB = _kb([[("<1 km", "dist:<1 km"), ("1–3 km", "dist:1-3 km"), (">3 km", "dist:>3 km")],
-               [("? Unsure", "dist:unsure")]])
-DIR_KB = _kb([
-    [("↖ NW", "dir:NW"), ("↑ N", "dir:N"), ("↗ NE", "dir:NE")],
-    [("← W", "dir:W"), ("● Unsure", "dir:unsure"), ("→ E", "dir:E")],
-    [("↙ SW", "dir:SW"), ("↓ S", "dir:S"), ("↘ SE", "dir:SE")],
-])
+COUNT_KB = _kb(
+    [
+        [("1", "count:1"), ("2–3", "count:2-3"), ("4+", "count:4+")],
+        [("🐝 Swarm", "count:swarm"), ("? Unsure", "count:unsure")],
+    ]
+)
+TYPE_KB = _kb(
+    [[("Drone", "type:drone"), ("Rocket/Missile", "type:missile"), ("? Unsure", "type:unsure")]]
+)
+DIST_KB = _kb(
+    [
+        [("<1 km", "dist:<1 km"), ("1–3 km", "dist:1-3 km"), (">3 km", "dist:>3 km")],
+        [("? Unsure", "dist:unsure")],
+    ]
+)
+DIR_KB = _kb(
+    [
+        [("↖ NW", "dir:NW"), ("↑ N", "dir:N"), ("↗ NE", "dir:NE")],
+        [("← W", "dir:W"), ("● Unsure", "dir:unsure"), ("→ E", "dir:E")],
+        [("↙ SW", "dir:SW"), ("↓ S", "dir:S"), ("↘ SE", "dir:SE")],
+    ]
+)
 
 
 def location_kb():
     return ReplyKeyboardMarkup(
-        [[KeyboardButton("📍 Send my location", request_location=True)],
-         ["Use saved location", "Skip"]],
-        resize_keyboard=True, one_time_keyboard=True,
+        [
+            [KeyboardButton("📍 Send my location", request_location=True)],
+            ["Use saved location", "Skip"],
+        ],
+        resize_keyboard=True,
+        one_time_keyboard=True,
     )
 
 
@@ -114,7 +128,8 @@ async def whereami(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "Send your location so alerts can be geofenced to your area.",
         reply_markup=ReplyKeyboardMarkup(
             [[KeyboardButton("📍 Send my location", request_location=True)], ["Cancel"]],
-            resize_keyboard=True, one_time_keyboard=True,
+            resize_keyboard=True,
+            one_time_keyboard=True,
         ),
     )
 
@@ -146,11 +161,16 @@ async def status(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lines = [f"*{len(reports)} reports* → {len(assessments)} cluster(s):\n"]
     for a in assessments[:8]:
         pos = f"{a.position[0]:.3f},{a.position[1]:.3f}" if a.position else "unknown"
-        hdg = f"{geo.nearest_compass(a.track.heading_deg)} @ {a.track.speed_kmh:.0f} km/h" \
-            if a.track and a.track.plausible else "track unknown"
+        hdg = (
+            f"{geo.nearest_compass(a.track.heading_deg)} @ {a.track.speed_kmh:.0f} km/h"
+            if a.track and a.track.plausible
+            else "track unknown"
+        )
         icon = {"alert": "🔴", "watch": "🟠", "none": "⚪"}[a.tier]
-        lines.append(f"{icon} {a.tier.upper()} score {a.score} · {a.n_reporters} reporters · "
-                     f"pos {pos} · {hdg}")
+        lines.append(
+            f"{icon} {a.tier.upper()} score {a.score} · {a.n_reporters} reporters · "
+            f"pos {pos} · {hdg}"
+        )
     await update.message.reply_text("\n".join(lines), parse_mode="Markdown")
 
 
@@ -159,8 +179,9 @@ async def status(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # --------------------------------------------------------------------------
 async def report_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["draft"] = {}
-    await update.message.reply_text("Did you *hear* or *see* it?", reply_markup=SENSE_KB,
-                                    parse_mode="Markdown")
+    await update.message.reply_text(
+        "Did you *hear* or *see* it?", reply_markup=SENSE_KB, parse_mode="Markdown"
+    )
     return SENSE
 
 
@@ -193,7 +214,8 @@ async def on_distance(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     context.user_data["draft"]["distance_bucket"] = q.data.split(":", 1)[1]
     await q.edit_message_text(
-        "Which direction is it? (point *from you toward* it)", reply_markup=DIR_KB,
+        "Which direction is it? (point *from you toward* it)",
+        reply_markup=DIR_KB,
         parse_mode="Markdown",
     )
     return DIRECTION
@@ -208,7 +230,8 @@ async def on_direction(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await q.edit_message_text("Last step — your location:")
     await q.message.reply_text(
         "Share where *you* are so we can place the report.",
-        reply_markup=location_kb(), parse_mode="Markdown",
+        reply_markup=location_kb(),
+        parse_mode="Markdown",
     )
     return LOCATION
 
@@ -220,7 +243,7 @@ async def on_location(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if msg.location is not None:
         lat, lon = msg.location.latitude, msg.location.longitude
-        STORE.set_location(uid, lat, lon)      # also refresh the user's own location
+        STORE.set_location(uid, lat, lon)  # also refresh the user's own location
     elif msg.text == "Use saved location":
         u = STORE.get_user(uid)
         lat, lon = u.lat, u.lon
@@ -242,7 +265,8 @@ async def _finalize(update, context, draft, lat, lon):
         threat_type=draft.get("threat_type", "unsure"),
         distance_bucket=draft.get("distance_bucket", "unsure"),
         bearing_deg=draft.get("direction"),
-        lat=lat, lon=lon,
+        lat=lat,
+        lon=lon,
     )
     dir_txt = draft.get("direction_label", "unsure")
     where = f"{lat:.3f},{lon:.3f}" if lat is not None else "no location (limited use)"
@@ -250,7 +274,8 @@ async def _finalize(update, context, draft, lat, lon):
         f"✅ *Report #{r.report_id} logged.*\n"
         f"{r.threat_type} · {r.count} · {r.sense} · {r.distance_bucket} · dir {dir_txt}\n"
         f"📍 {where}\n\nStay safe. Report again if it changes.",
-        reply_markup=ReplyKeyboardRemove(), parse_mode="Markdown",
+        reply_markup=ReplyKeyboardRemove(),
+        parse_mode="Markdown",
     )
     context.user_data.pop("draft", None)
     return ConversationHandler.END
@@ -278,8 +303,13 @@ async def process_and_alert(context: ContextTypes.DEFAULT_TYPE):
         targets = engine.targets_for(a, subs)
         if not targets:
             continue
-        log.info("ALERT key=%s score=%s reporters=%d targets=%d",
-                 a.key, a.score, a.n_reporters, len(targets))
+        log.info(
+            "ALERT key=%s score=%s reporters=%d targets=%d",
+            a.key,
+            a.score,
+            a.n_reporters,
+            len(targets),
+        )
         for uid, level in targets.items():
             try:
                 await context.bot.send_message(uid, _alert_text(a, level), parse_mode="Markdown")
@@ -288,8 +318,11 @@ async def process_and_alert(context: ContextTypes.DEFAULT_TYPE):
 
 
 def _alert_text(a: engine.Assessment, level: str) -> str:
-    hdg = (f"heading *{geo.nearest_compass(a.track.heading_deg)}* at ~{a.track.speed_kmh:.0f} km/h"
-           if a.track and a.track.plausible else "direction unclear")
+    hdg = (
+        f"heading *{geo.nearest_compass(a.track.heading_deg)}* at ~{a.track.speed_kmh:.0f} km/h"
+        if a.track and a.track.plausible
+        else "direction unclear"
+    )
     pos = f"{a.position[0]:.3f}, {a.position[1]:.3f}" if a.position else "approx. unknown"
     if level == "alert":
         head = "🔴 *TAKE COVER — drone inbound*"
@@ -297,9 +330,11 @@ def _alert_text(a: engine.Assessment, level: str) -> str:
     else:
         head = "🟠 *WATCH — drone activity nearby*"
         tail = "Be alert and ready to take cover."
-    return (f"{head}\n\n"
-            f"{a.n_reporters} reporters · confidence {int(a.score * 100)}%\n"
-            f"Near {pos}, {hdg}.\n\n{tail}\n\n_Prototype alert — verify with official channels._")
+    return (
+        f"{head}\n\n"
+        f"{a.n_reporters} reporters · confidence {int(a.score * 100)}%\n"
+        f"Near {pos}, {hdg}.\n\n{tail}\n\n_Prototype alert — verify with official channels._"
+    )
 
 
 # --------------------------------------------------------------------------
@@ -313,13 +348,19 @@ async def simulate(update: Update, context: ContextTypes.DEFAULT_TYPE):
     now = time.time()
     # three fake observers a few km from the user, bearings converging north of them,
     # progressing over ~90s to imply a southbound track toward the user.
-    base_lat, base_lon = u.lat + 0.08, u.lon + 0.03   # ~9 km NE of the user
+    base_lat, base_lon = u.lat + 0.08, u.lon + 0.03  # ~9 km NE of the user
     obs = [(-0.02, -0.02, 45.0), (0.0, 0.0, 10.0), (0.02, 0.02, 340.0)]
     for i, (dlat, dlon, brg) in enumerate(obs):
         STORE.add_report(
-            user_id=900000 + i, sense="saw", count="2-3", threat_type="drone",
-            distance_bucket="1-3 km", bearing_deg=brg,
-            lat=base_lat + dlat, lon=base_lon + dlon, ts=now - (len(obs) - i) * 30,
+            user_id=900000 + i,
+            sense="saw",
+            count="2-3",
+            threat_type="drone",
+            distance_bucket="1-3 km",
+            bearing_deg=brg,
+            lat=base_lat + dlat,
+            lon=base_lon + dlon,
+            ts=now - (len(obs) - i) * 30,
         )
     await update.message.reply_text(
         "🧪 Injected 3 synthetic reports NE of you, tracking toward you. "
@@ -344,8 +385,11 @@ def build_app() -> Application:
             TYPE: [CallbackQueryHandler(on_type, pattern=r"^type:")],
             DISTANCE: [CallbackQueryHandler(on_distance, pattern=r"^dist:")],
             DIRECTION: [CallbackQueryHandler(on_direction, pattern=r"^dir:")],
-            LOCATION: [MessageHandler(filters.LOCATION | filters.Regex(r"^(Use saved location|Skip)$"),
-                                      on_location)],
+            LOCATION: [
+                MessageHandler(
+                    filters.LOCATION | filters.Regex(r"^(Use saved location|Skip)$"), on_location
+                )
+            ],
         },
         fallbacks=[CommandHandler("cancel", cancel)],
     )
