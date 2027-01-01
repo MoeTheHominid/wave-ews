@@ -14,7 +14,7 @@ Thank you for your interest in contributing to **Wave EWS**! Community contribut
 1. **Fork and clone the repository:**
 
    ```bash
-   git clone https://github.com<your-username>/wave-ews.git
+   git clone https://github.com/MoeTheHominid/wave-ews.git
    cd wave-ews
    ```
 

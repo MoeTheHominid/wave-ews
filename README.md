@@ -80,7 +80,7 @@ wave-ews/
 Clone the repository and install dependencies:
 
 ```bash
-git clone https://github.com
+git clone https://github.com/MoeTheHominid/wave-ews.git
 cd wave-ews
 pip install -r requirements.txt
 ```

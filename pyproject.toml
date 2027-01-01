@@ -17,12 +17,13 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
-    "Programming Language :: Python :: 3.15",
 ]
 
-# Note: Keep dependencies in requirements.txt or mirror them here if you switch to pyproject-based installs
+# Mirrors requirements.txt so `pip install .` pulls the full runtime.
 dependencies = [
-    "python-telegram-bot>=22.8",
+    "python-telegram-bot[job-queue]>=22.8,<23.0",
+    "numpy>=1.26",
+    "python-dotenv>=1.0.0",
 ]
 
 [project.urls]
